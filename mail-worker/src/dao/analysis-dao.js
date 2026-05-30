@@ -1,5 +1,12 @@
 import { emailConst } from '../const/entity-const';
 
+function sanitizeHoursOffset(diffHours) {
+	const n = Number(diffHours);
+	if (!Number.isFinite(n) || n < -14 || n > 14) return '+0 hours';
+	const sign = n >= 0 ? '+' : '';
+	return `${sign}${n} hours`;
+}
+
 const analysisDao = {
 	async numberCount(c) {
 		const { results } = await c.env.db.prepare(`
@@ -49,16 +56,17 @@ const analysisDao = {
 	},
 
 	async userDayCount(c, diffHours) {
+		const offset = sanitizeHoursOffset(diffHours);
 		const { results } = await c.env.db.prepare(`
             SELECT
-                DATE(create_time,'+${diffHours} hours') AS date,
+                DATE(create_time,'${offset}') AS date,
                 COUNT(*) AS total
             FROM
                 user
             WHERE
-                DATE(create_time,'+${diffHours} hours') BETWEEN DATE('now', '-15 days', '+${diffHours} hours') AND DATE('now','-1 day','+${diffHours} hours')
+                DATE(create_time,'${offset}') BETWEEN DATE('now', '-15 days', '${offset}') AND DATE('now','-1 day','${offset}')
             GROUP BY
-                DATE(create_time,'+${diffHours} hours')
+                DATE(create_time,'${offset}')
             ORDER BY
                 date ASC
         `).all();
@@ -66,17 +74,18 @@ const analysisDao = {
 	},
 
 	async receiveDayCount(c, diffHours) {
+		const offset = sanitizeHoursOffset(diffHours);
 		const { results } = await c.env.db.prepare(`
             SELECT
-                DATE(create_time,'+${diffHours} hours') AS date,
+                DATE(create_time,'${offset}') AS date,
                 COUNT(*) AS total
             FROM
                 email
             WHERE
-			  				DATE(create_time,'+${diffHours} hours') BETWEEN DATE('now', '-15 days', '+${diffHours} hours') AND DATE('now','-1 day','+${diffHours} hours')
+			  				DATE(create_time,'${offset}') BETWEEN DATE('now', '-15 days', '${offset}') AND DATE('now','-1 day','${offset}')
                 AND type = 0
             GROUP BY
-                DATE(create_time,'+${diffHours} hours')
+                DATE(create_time,'${offset}')
             ORDER BY
                 date ASC
         `).all();
@@ -84,17 +93,18 @@ const analysisDao = {
 	},
 
 	async sendDayCount(c, diffHours) {
+		const offset = sanitizeHoursOffset(diffHours);
 		const { results } = await c.env.db.prepare(`
             SELECT
-                DATE(create_time,'+${diffHours} hours') AS date,
+                DATE(create_time,'${offset}') AS date,
                 COUNT(*) AS total
             FROM
                 email
             WHERE
-			  				DATE(create_time,'+${diffHours} hours') BETWEEN DATE('now', '-15 days', '+${diffHours} hours') AND DATE('now','-1 day','+${diffHours} hours')
+			  				DATE(create_time,'${offset}') BETWEEN DATE('now', '-15 days', '${offset}') AND DATE('now','-1 day','${offset}')
                 AND type = 1
             GROUP BY
-                DATE(create_time,'+${diffHours} hours')
+                DATE(create_time,'${offset}')
             ORDER BY
                 date ASC
         `).all();
